@@ -7,3 +7,6 @@ menubar/build/
 
 # Your own rules; copy worker/rules.example.json to start.
 /worker/rules.json
+
+# Amp orb portal files.
+.amp/portals/*

@@ -360,7 +360,7 @@ private struct PullRequestRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 6) {
             VStack(alignment: .leading, spacing: 3) {
-                (Text(verbatim: "#\(pullRequest.number) ").foregroundStyle(.tertiary).monospacedDigit()
+                (Text(verbatim: "#\(pullRequest.number) ").foregroundStyle(.secondary)
                     + Text(verbatim: pullRequest.title))
                     .lineLimit(2)
                     .truncationMode(.tail)
@@ -546,6 +546,27 @@ private struct LinkIconStyle: ButtonStyle {
     }
 }
 
+/// A text link in the popover's greys: secondary at rest, primary on hover.
+private struct QuietLinkStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        QuietLink(configuration: configuration)
+    }
+
+    private struct QuietLink: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .foregroundStyle(hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                .opacity(configuration.isPressed ? 0.7 : 1)
+                .contentShape(Rectangle())
+                .onHover { hovering = $0 }
+                .animation(.easeOut(duration: 0.12), value: hovering)
+        }
+    }
+}
+
 private struct IconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         IconButton(configuration: configuration)
@@ -587,8 +608,7 @@ private struct Footer: View {
                 Spacer()
                 if let pageURL = store.pageURL {
                     Button("Open Board Page") { open(pageURL) }
-                        .buttonStyle(.borderless)
-                        .foregroundStyle(Color.accentColor)
+                        .buttonStyle(QuietLinkStyle())
                 }
             }
         }

@@ -1,0 +1,8 @@
+{
+  "me": "octocat",
+  "repos": ["acme/web-app", "acme/api"],
+  "botLogins": ["acme-bot"],
+  "devinLogin": "devin-ai-integration",
+  "repoShortNames": { "web-app": "web" },
+  "timeZone": "America/New_York"
+}

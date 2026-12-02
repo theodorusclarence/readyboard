@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "readyboard",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-09-01",
+  "observability": { "enabled": true },
+  "durable_objects": {
+    "bindings": [{ "name": "BOARD", "class_name": "BoardKeeper" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BoardKeeper"] }],
+  // Every minute: the board refreshes without a webhook (adding one needs repo admin), and catches missed deliveries once one exists.
+  "triggers": { "crons": ["* * * * *"] }
+  // Who the board is for and which repos it watches: rules.json.
+  // Secrets: GITHUB_TOKEN, WEBHOOK_SECRET, BOARD_TOKEN (wrangler secret put <name>).
+}

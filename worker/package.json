@@ -1,0 +1,22 @@
+{
+  "name": "readyboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "local": "tsx scripts/local.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20251001.0",
+    "tsx": "4.19.2",
+    "typescript": "5.6.3",
+    "vitest": "2.1.8",
+    "wrangler": "4.40.0"
+  },
+  "dependencies": {
+    "@types/node": "^20.19.43"
+  }
+}

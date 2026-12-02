@@ -1,0 +1,9 @@
+.DS_Store
+menubar/.build/
+menubar/build/
+# Board snapshots written by the old Work Tracker.
+/ready-to-merge.json
+/ready-to-merge.html
+
+# Your own rules; copy worker/rules.example.json to start.
+/worker/rules.json

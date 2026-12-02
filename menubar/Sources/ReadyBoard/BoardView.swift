@@ -137,11 +137,10 @@ private struct Header: View {
             } label: {
                 Image(systemName: "ellipsis")
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button)
+            .buttonStyle(IconButtonStyle())
             .menuIndicator(.hidden)
             .fixedSize()
-            .frame(width: 24, height: 22)
-            .modifier(GhostHover())
             .help("More")
         }
         .foregroundStyle(.secondary)
@@ -412,11 +411,10 @@ private struct PullRequestRow: View {
             } label: {
                 Image(systemName: "ellipsis")
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button)
+            .buttonStyle(IconButtonStyle())
             .menuIndicator(.hidden)
             .fixedSize()
-            .frame(width: 24, height: 24)
-            .modifier(GhostHover())
             .foregroundStyle(.secondary)
             .help("Actions for #\(pullRequest.number)")
         }
@@ -566,19 +564,6 @@ private struct QuietLinkStyle: ButtonStyle {
                 .onHover { hovering = $0 }
                 .animation(.easeOut(duration: 0.12), value: hovering)
         }
-    }
-}
-
-/// The hover fill of `IconButtonStyle`, for the ⋯ menus: a `Menu` takes no `ButtonStyle`.
-private struct GhostHover: ViewModifier {
-    @State private var hovering = false
-
-    func body(content: Content) -> some View {
-        content
-            .background(Color.primary.opacity(hovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-            .contentShape(Rectangle())
-            .onHover { hovering = $0 }
-            .animation(.easeOut(duration: 0.12), value: hovering)
     }
 }
 

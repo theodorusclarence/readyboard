@@ -65,3 +65,5 @@ The sorting itself is in `worker/src/board.ts`, and `worker/test/board.test.ts` 
    ```
 
 The same board is at `https://readyboard.<subdomain>.workers.dev/?key=<BOARD_TOKEN>` in a browser.
+
+Using an AI coding agent to set this up or change it? Point it at [`AGENTS.md`](AGENTS.md).

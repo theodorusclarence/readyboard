@@ -67,12 +67,16 @@ private func slackTeams() -> [String: String] {
     return [:]
 }
 
+/// A plain AppKit app: a SwiftUI `App` needs a scene, and its only candidate here (an empty
+/// Settings scene) opened as a blank window on launch and on reopen.
 @main
-struct ReadyBoardApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+enum ReadyBoardMain {
+    @MainActor private static let delegate = AppDelegate()
 
-    var body: some Scene {
-        Settings { EmptyView() }
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        app.delegate = delegate
+        app.run()
     }
 }
 
@@ -113,6 +117,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         subscription = store.$board.sink { [weak self] board in
             self?.statusItem.button?.title = board.map { " \($0.ready.count)" } ?? " —"
         }
+    }
+
+    /// Opening the app again (Spotlight, Finder, Raycast) shows the popover.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !popover.isShown { togglePopover() }
+        return false
     }
 
     /// `open "readyboard://snapshot?tab=share"` opens the popover on that tab and saves what it

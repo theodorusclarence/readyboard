@@ -230,8 +230,60 @@ private struct PullRequestList: View {
             .padding(.horizontal, 10)
             .padding(.bottom, 10)
         }
+        // A list that fits doesn't rubber-band.
+        .scrollBounceBehavior(.basedOnSize)
+        .modifier(EdgeFade())
         .frame(maxHeight: 500)
         .fixedSize(horizontal: false, vertical: true)
+        // Each tab starts at the top with fresh fade state.
+        .id(tab)
+    }
+}
+
+/// Fades an edge only while there is more to scroll past it, and with a mask, so the popover
+/// shows through. The strip under the overlay scroller stays unmasked so the thumb never fades.
+private struct EdgeFade: ViewModifier {
+    @State private var hidden = Hidden()
+    private let band: CGFloat = 40
+    private let travel: CGFloat = 24
+    private let scrollerWidth: CGFloat = 10
+
+    private struct Hidden: Equatable {
+        var above: CGFloat = 0
+        var below: CGFloat = 0
+    }
+
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content
+                .onScrollGeometryChange(for: Hidden.self) { geometry in
+                    Hidden(above: geometry.visibleRect.minY,
+                           below: geometry.contentSize.height - geometry.visibleRect.maxY)
+                } action: { _, value in
+                    hidden = value
+                }
+                .mask { mask }
+        } else {
+            content
+        }
+    }
+
+    private var mask: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.black.opacity(1 - strength(hidden.above)), .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: band)
+                Rectangle()
+                LinearGradient(colors: [.black, .black.opacity(1 - strength(hidden.below))], startPoint: .top, endPoint: .bottom)
+                    .frame(height: band)
+            }
+            Rectangle().frame(width: scrollerWidth)
+        }
+    }
+
+    /// 0 at the end of the scroll, full once `travel` points are hidden past the edge.
+    private func strength(_ hiddenPoints: CGFloat) -> Double {
+        min(max(hiddenPoints, 0) / travel, 1)
     }
 }
 
@@ -542,7 +594,7 @@ private struct Footer: View {
         }
         .font(.caption)
         .padding(.horizontal, 16)
-        .padding(.top, 2)
+        .padding(.top, 4)
         .padding(.bottom, 12)
     }
 

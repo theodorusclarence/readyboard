@@ -83,11 +83,12 @@ enum ReadyBoardMain {
 /// NSPopover instead of MenuBarExtra: MenuBarExtra's window keeps its bottom edge
 /// when the list shrinks, so it detaches from the menu bar.
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var store: BoardStore!
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
     private var subscription: AnyCancellable?
+    private var outsideClicks: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         store = BoardStore(source: boardSource())
@@ -113,6 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hosting.sizingOptions = [.preferredContentSize]
         popover.contentViewController = hosting
         popover.behavior = .transient
+        popover.delegate = self
 
         subscription = store.$board.sink { [weak self] board in
             self?.statusItem.button?.title = board.map { " \($0.ready.count)" } ?? " —"
@@ -149,6 +151,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("ReadyBoard")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("snapshot.png"))
+    }
+
+    /// `.transient` alone stops closing the popover once a row menu has been open, so a click in
+    /// any other app closes it too. A global monitor only sees other apps' events.
+    func popoverDidShow(_ notification: Notification) {
+        outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            self?.popover.performClose(nil)
+        }
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
+        outsideClicks = nil
     }
 
     @objc private func togglePopover() {

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Prepares an Amp orb for the Worker: its npm dependencies and a rules.json so tests and typecheck run.
+# The menubar app needs macOS and Xcode, so it builds on a Mac satellite, not here.
+set -euo pipefail
+cd "$(dirname "$0")/../worker"
+
+step() { echo "==> $1"; SECONDS=0; }
+done_step() { echo "    done in ${SECONDS}s"; }
+
+step "npm dependencies"
+# A stale snapshot keeps npm's cache, so this reinstalls offline in a couple of seconds.
+npm ci --no-audit --no-fund --prefer-offline
+done_step
+
+step "rules.json"
+# Example data only, so `npm test` and `npm run typecheck` work; it is gitignored. Deploys need the owner's real rules.
+[ -f rules.json ] || cp -- rules.example.json rules.json
+done_step

@@ -2,7 +2,7 @@
 
 A macOS menu bar app that shows which of your open pull requests can be merged, which still need a reviewer, and which are drafts.
 
-<p align="center"><img src="docs/popover.png" width="600" alt="The Ready Board popover on the Ready tab, listing three approved pull requests"></p>
+https://github.com/user-attachments/assets/1d43bda3-a4c1-4ba6-a815-0720e6e8162c
 
 A Cloudflare Worker rebuilds the board when GitHub sends a pull request, review or check event, and once a minute in case a delivery goes missing. The menu bar app and a web page both read that board. Fixed rules sort the PRs; there is no AI in the loop.
 

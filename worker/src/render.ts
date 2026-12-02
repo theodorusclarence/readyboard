@@ -24,7 +24,7 @@ function row(pr: PullRequest): string {
     .filter(Boolean)
     .join(" · ");
   const resolve = pr.unresolvedThreads
-    ? `<form method="post" action="/resolve" class="resolve" onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Resolving…'">
+    ? `<form method="post" action="/resolve" class="resolve" data-busy="Resolving…">
   <input type="hidden" name="repo" value="${escape(pr.repo)}" /><input type="hidden" name="number" value="${pr.number}" />
   <button type="submit" title="Resolve every open review thread on this PR">Resolve ${pr.unresolvedThreads}</button>
 </form>`
@@ -61,7 +61,8 @@ function section(title: string, prs: PullRequest[], empty: string): string {
 <section>${table(body)}${hiddenList}</section>`;
 }
 
-export function renderPage(board: Board | null): string {
+/** `nonce` must match the page's Content-Security-Policy, which allows no other script. */
+export function renderPage(board: Board | null, nonce: string): string {
   const content = board
     ? `<div class="sub">Updated ${escape(board.generatedAtLabel)}</div>
 <div class="chips">
@@ -149,12 +150,21 @@ ${section("Drafts", board.draft, "No drafts.")}`
 <main>
 <header>
   <h1>Ready to merge</h1>
-  <form method="post" action="/refresh" onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Refreshing…'">
+  <form method="post" action="/refresh" data-busy="Refreshing…">
     <button type="submit">Refresh</button>
   </form>
 </header>
 ${content}
 </main>
+<script nonce="${nonce}">
+  document.addEventListener("submit", (event) => {
+    const busy = event.target.dataset.busy;
+    const button = event.target.querySelector("button");
+    if (!busy || !button) return;
+    button.disabled = true;
+    button.textContent = busy;
+  });
+</script>
 </body>
 </html>`;
 }

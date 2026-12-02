@@ -19,7 +19,7 @@ struct Board: Decodable {
     let hiddenDraft: [PullRequest]
 
     var generatedDate: Date? {
-        ISO8601DateFormatter().date(from: generatedAt)
+        parseISODate(generatedAt)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -101,11 +101,16 @@ struct PullRequest: Decodable, Identifiable {
     }
 }
 
-private func parseISODate(_ string: String) -> Date? {
+/// Made once: `needsRecheck` parses dates for every row on every redraw, and a formatter is costly to create.
+private let isoFormatter = ISO8601DateFormatter()
+private let isoFractionalFormatter: ISO8601DateFormatter = {
     let formatter = ISO8601DateFormatter()
-    if let date = formatter.date(from: string) { return date }
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return formatter.date(from: string)
+    return formatter
+}()
+
+private func parseISODate(_ string: String) -> Date? {
+    isoFormatter.date(from: string) ?? isoFractionalFormatter.date(from: string)
 }
 
 extension Board {

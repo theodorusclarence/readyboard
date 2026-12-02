@@ -20,6 +20,8 @@ final class BoardStore: ObservableObject {
 
     let source: BoardSource
     private var lastModified: Date?
+    /// The Worker's ETag for the board last fetched, so an unchanged board comes back as a 304.
+    private var etag: String?
     private var directorySource: DispatchSourceFileSystemObject?
     private var pollTimer: Timer?
 
@@ -160,13 +162,21 @@ final class BoardStore: ObservableObject {
         guard case let .remote(url, token) = source else { return }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         authorize(&request, token: token)
+        if let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            let http = response as? HTTPURLResponse
+            // Unchanged since the last poll: skip the download and the redraw.
+            if http?.statusCode == 304 {
+                latestReadFailed = false
+                return
+            }
+            guard http?.statusCode == 200 else {
                 latestReadFailed = true
                 return
             }
             apply(data)
+            etag = latestReadFailed ? nil : http?.value(forHTTPHeaderField: "ETag")
         } catch {
             latestReadFailed = true
         }

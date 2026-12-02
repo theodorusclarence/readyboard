@@ -44,8 +44,9 @@ export class BoardKeeper extends DurableObject<Env> {
     const built = buildBoard(await fetchPullRequests(this.env.GITHUB_TOKEN, cfg), cfg);
     // Forget hidden PRs that closed, so the list doesn't grow forever.
     const open = new Set(allPullRequests(built).map(prKey));
-    const hidden = new Set((await this.hiddenKeys()).filter((key) => open.has(key)));
-    await this.ctx.storage.put("hidden", [...hidden]);
+    const stored = await this.hiddenKeys();
+    const hidden = new Set(stored.filter((key) => open.has(key)));
+    if (hidden.size !== stored.length) await this.ctx.storage.put("hidden", [...hidden]);
     const board = withHidden(built, hidden);
     await this.ctx.storage.put("board", board);
     return board;
@@ -95,13 +96,20 @@ function timingSafeEqual(a: string, b: string): boolean {
 
 function authorized(request: Request, env: Env): boolean {
   const header = request.headers.get("authorization")?.replace(/^Bearer /, "");
+  if (header !== undefined) return timingSafeEqual(header, env.BOARD_TOKEN);
   const cookie = request.headers
     .get("cookie")
     ?.split(/;\s*/)
     .find((c) => c.startsWith(`${COOKIE}=`))
     ?.slice(COOKIE.length + 1);
-  const given = header ?? cookie;
-  return !!given && timingSafeEqual(given, env.BOARD_TOKEN);
+  if (!cookie || !timingSafeEqual(cookie, env.BOARD_TOKEN)) return false;
+  // The browser attaches the cookie to posts from any page on the same site, so only the board's own page may post.
+  return request.method !== "POST" || request.headers.get("origin") === new URL(request.url).origin;
+}
+
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 async function webhook(request: Request, env: Env): Promise<Response> {
@@ -181,11 +189,24 @@ export default {
     if (url.pathname === "/board.json") {
       const board = await keeper(env).board();
       if (!board) return new Response("no board yet", { status: 503 });
-      return Response.json(board, { headers: { "cache-control": "no-store" } });
+      // The app polls every 15 seconds; an unchanged board answers 304 with no body.
+      const body = JSON.stringify(board);
+      const etag = `"${await sha256(body)}"`;
+      const headers = { etag, "cache-control": "no-store" };
+      // Cloudflare weakens the ETag when it compresses the response, so a W/ copy matches too.
+      if (request.headers.get("if-none-match")?.replace(/^W\//, "") === etag) return new Response(null, { status: 304, headers });
+      return new Response(body, { headers: { ...headers, "content-type": "application/json" } });
     }
     if (url.pathname === "/") {
-      return new Response(renderPage(await keeper(env).board()), {
-        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+      const nonce = crypto.randomUUID();
+      return new Response(renderPage(await keeper(env).board(), nonce), {
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "same-origin",
+        },
       });
     }
     return new Response("not found", { status: 404 });

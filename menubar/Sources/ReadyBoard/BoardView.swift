@@ -387,7 +387,7 @@ private struct PullRequestRow: View {
                             }
                             if let review = pullRequest.slackReviewUrl {
                                 Button { open(review) } label: {
-                                    Image(systemName: slackReviewSymbol).font(.system(size: 10, weight: .medium))
+                                    Image(systemName: slackReviewSymbol).resizable().scaledToFit().frame(width: 11, height: 11)
                                 }
                                 .buttonStyle(LinkIconStyle())
                                 .help("Open the Slack review thread")

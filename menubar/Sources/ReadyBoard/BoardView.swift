@@ -373,7 +373,7 @@ private struct PullRequestRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    if pullRequest.devinSessionUrl != nil || pullRequest.slackTriggerUrl != nil {
+                    if pullRequest.devinSessionUrl != nil || pullRequest.slackTriggerUrl != nil || pullRequest.slackReviewUrl != nil {
                         HStack(spacing: 0) {
                             if let devin = pullRequest.devinSessionUrl {
                                 Button { open(devin) } label: { LogoImage(logo: .devin, size: 11) }
@@ -384,6 +384,13 @@ private struct PullRequestRow: View {
                                 Button { open(slack) } label: { LogoImage(logo: .slack, size: 11) }
                                     .buttonStyle(LinkIconStyle())
                                     .help("Open the Slack request")
+                            }
+                            if let review = pullRequest.slackReviewUrl {
+                                Button { open(review) } label: {
+                                    Image(systemName: slackReviewSymbol).font(.system(size: 10, weight: .medium))
+                                }
+                                .buttonStyle(LinkIconStyle())
+                                .help("Open the Slack review thread")
                             }
                         }
                         .padding(.vertical, -3)
@@ -479,7 +486,7 @@ private struct RowActions: View {
             Button { open(slack) } label: { Label { Text("Open Slack Request") } icon: { Image(nsImage: Logo.slack.nsImage) } }
         }
         if let review = pullRequest.slackReviewUrl {
-            Button { open(review) } label: { Label { Text("Open Slack Review Thread") } icon: { Image(nsImage: Logo.slack.nsImage) } }
+            Button { open(review) } label: { Label("Open Slack Review Thread", systemImage: slackReviewSymbol) }
         }
         let threads = pullRequest.unresolvedThreads ?? 0
         let canAsk = tab == .share
@@ -522,6 +529,10 @@ private struct RowActions: View {
         }
     }
 }
+
+/// The review thread gets a speech-bubble pair, so it reads apart from the Slack logo,
+/// which marks the Slack request a PR came from.
+private let slackReviewSymbol = "bubble.left.and.bubble.right.fill"
 
 /// The small Devin and Slack marks on a row's subtitle line: quiet until hovered.
 private struct LinkIconStyle: ButtonStyle {
